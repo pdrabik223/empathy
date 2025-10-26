@@ -1,11 +1,6 @@
-# The good lige is a repo title, ignore it on the app side
-
+# Empathy is a repo title, ignore it on the app side
 
 [Text animation](https://ibelick.com/blog/create-text-reveal-effect-with-tailwind-css)
-
-
-
-
 
 # Threejs Approach
 - 3d environment 
