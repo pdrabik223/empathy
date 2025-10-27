@@ -12,5 +12,7 @@
 - animated background using smallest distance gradient animation
 - environment populated with procedurally generated plants 
 - falling leaves, rain, snow using simple 2d assets and css animations
+
 ## Manual - difficult 
+
 ## some other library like p5 
