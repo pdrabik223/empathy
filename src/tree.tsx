@@ -28,6 +28,7 @@ export class Point {
         this.y = y
     }
 }
+
 export class Leaf {
     public angle: number;
     public placement: Point;
@@ -36,6 +37,7 @@ export class Leaf {
         this.placement = placement
     }
 }
+
 export class Branch {
 
     public availableAngleRange: [number, number] = [-60, 60]
@@ -57,26 +59,26 @@ export class Branch {
 
 
 export class Tree {
-    public noRecursion: number;
+
     public angleDiff: number = 20;
     public data: Branch[] = [];
-    public originalPosition: Point
 
-    constructor(noRecursion: number, originalPosition: Point, branch_length: number) {
-        this.noRecursion = noRecursion
-        this.originalPosition = originalPosition
-        this.data.push(new Branch(branch_length, 0, this.originalPosition));
 
-        this.reQuFunc(this.data[this.data.length - 1], 4);
+    constructor(noRecursion: number, angleDiff:number) {
+        this.angleDiff = angleDiff
+        this.data.push(new Branch(1, 0, new Point(0, 0)));
+        this.reQuFunc(this.data[this.data.length - 1], noRecursion);
+
     }
 
     reQuFunc(startingBranch: Branch, reQuDepth: number) {
+
         if (reQuDepth == 0) return
         // from every branch we split into 2 shorter ones
-        this.data.push(new Branch(startingBranch.length, startingBranch.angle - this.angleDiff, startingBranch.getNextNodePosition()))
+        this.data.push(new Branch(startingBranch.length * 0.9, startingBranch.angle - this.angleDiff, startingBranch.getNextNodePosition()))
         this.reQuFunc(this.data[this.data.length - 1], reQuDepth - 1);
 
-        this.data.push(new Branch(startingBranch.length, startingBranch.angle + this.angleDiff, startingBranch.getNextNodePosition()))
+        this.data.push(new Branch(startingBranch.length * 0.9, startingBranch.angle + this.angleDiff, startingBranch.getNextNodePosition()))
         this.reQuFunc(this.data[this.data.length - 1], reQuDepth - 1);
 
     }

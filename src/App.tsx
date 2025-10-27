@@ -1,6 +1,10 @@
 
 import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
-import { useEffect, useState, type JSX } from 'react';
+import { useEffect, useRef, useState, type JSX } from 'react';
+import { BranchWidget } from './components/BranchWidget';
+import { LeafWidget } from './components/LeafWidget';
+import { Tree } from './tree';
+import React from 'react';
 
 function App() {
 
@@ -51,39 +55,51 @@ const Clock = () => {
 
 
 export const MainPage = () => {
-  const [width, setWidth] = useState(window.innerWidth);
-  const [height, setHeight] = useState(window.innerHeight);
+  const [screenSize, setScreenSize] = useState<[number, number]>([window.innerHeight, window.innerWidth]);
 
   useEffect(() => {
-    const handleResize = () => { setWidth(window.innerWidth), setHeight(window.innerHeight) };
+    const handleResize = () => { setScreenSize([window.innerHeight, window.innerWidth]) };
 
     window.addEventListener("resize", handleResize);
     return () => window.removeEventListener("resize", handleResize);
   }, []);
 
 
+  const [mousePosition, setMousePosition] = useState<[number, number] | undefined>(undefined);
+
+  useEffect(() => {
+    const handleMouseMove = (event: MouseEvent) => { setMousePosition([event.clientX, event.clientY]) };
+
+    window.addEventListener("mousemove", handleMouseMove);
+    return () => window.removeEventListener("mousemove", handleMouseMove);
+  }, []);
+
   function drawTree() {
 
-    let originalPlacement = new Point(0, 0)
-    let tree: Tree = new Tree(10, originalPlacement, 30)
+    const angle = mousePosition != undefined ? (mousePosition[0] / screenSize[0]) * 180 : 20
+    let tree: Tree = new Tree(5, angle)
     let result: JSX.Element[] = []
+
+    const branchLength = 90
+    const xOffset = screenSize[0] - (screenSize[0] / 7)
+    const yOffset = screenSize[1] / 2
 
     for (let branch of tree.data) {
 
       result.push(
         <BranchWidget
-          height={branch.length}
+          height={branch.length * branchLength}
           width={6}
           angle={branch.angle}
-          positionX={height - (height / 7) - branch.placement.x}
-          positionY={width / 2 - branch.placement.y} />
+          positionX={xOffset - branch.placement.x * branchLength}
+          positionY={yOffset - branch.placement.y * branchLength} />
       )
       result.push(
         <LeafWidget
           size={15}
-          angle={0}
-          positionX={(height - (height / 7)) - branch.getNextNodePosition().x}
-          positionY={(width / 2) - branch.getNextNodePosition().y} />
+          angle={branch.angle}
+          positionX={xOffset - branch.getNextNodePosition().x * branchLength}
+          positionY={yOffset - branch.getNextNodePosition().y * branchLength} />
       )
     }
 
@@ -94,79 +110,59 @@ export const MainPage = () => {
     {drawTree()}
 
     <div style={{ width: '100vw', height: '90vh' }}>
-
       <Clock />
-
+      <SimpleCanvasExample />
     </div >
     <div style={{ width: '100vw', height: '10vh', backgroundColor: 'green' }}>
     </div>
   </>
 }
 
-import { v4 as uuidv4 } from 'uuid';
-import { Point, Translate, Tree } from './tree';
-
-interface BranchWidgetProps {
-  width: number
-  height: number
-  positionX: number
-  positionY: number
-  angle: number
-}
-
-export const BranchWidget: React.FC<BranchWidgetProps> = (props: BranchWidgetProps) => {
-
-  return <div key={uuidv4()} style={{
-    top: `${props.positionX - props.height}px`,
-    left: `${props.positionY - (props.width / 2)}px`,
-
-    width: `${props.width}px`,
-    height: `${props.height}px`,
-    position: 'fixed',
-
-    transform: `rotate(${props.angle}deg)`,
-    transformOrigin: 'bottom center',
-  }}>
-
-    <div style={{
-      height: '100%',
-      width: '100%',
-      backgroundColor: '#944603ff'
-    }}>
-      <div style={{ height: '100%', width: '50%', backgroundColor: '#ab6d03ff' }} />
-    </div></div>
-
-}
 
 
-interface LeafWidgetProps {
-  size: number
-  positionX: number
-  positionY: number
-  angle: number
-}
+const SimpleCanvasExample: React.FC<{ }> = () => {
+  let canvasRef = useRef<HTMLCanvasElement | null>(null);
+  // let canvasCtxRef = React.useRef<CanvasRenderingContext2D | null>(null);
+  const [context, setContext] = useState<CanvasRenderingContext2D | null>(null);
+  
 
-export const LeafWidget: React.FC<LeafWidgetProps> = (props: LeafWidgetProps) => {
+  const draw = (frameCount: number) => {
+    if (context == null) return
+    context.clearRect(0, 0, context.canvas.width, context.canvas.height);
+    context.fillStyle = "#000000";
+    context.beginPath();
+    context.arc(50, 100, 20 * Math.sin(frameCount * 0.05) ** 2, 0, 2 * Math.PI);
+    context.fill();
+  };
 
-  return <div key={uuidv4()} style={{
+  useEffect(() => {
+    // Initialize
+    if (canvasRef.current) {
+      const canvas = canvasRef.current;
+      const ctx = canvas.getContext("2d");
+      setContext(ctx);
+    }
+  }, []);
 
-    top: `${props.positionX - props.size}px`,
-    left: `${props.positionY - (props.size / 2)}px`,
+  useEffect(() => {
+    let frameCount = 0;
+    let animationFrameId: number;
 
-    width: `${props.size}px`,
-    height: `${props.size}px`,
+    // Check if null context has been replaced on component mount
+    if (context) {
+      //Our draw came here
+      const render = () => {
+        frameCount++;
+        draw(frameCount);
+        animationFrameId = window.requestAnimationFrame(render);
+      };
+      render();
+    }
+    return () => {
+      window.cancelAnimationFrame(animationFrameId);
+    };
+  }, [draw, context]);
 
-    position: 'fixed',
 
-    transform: `rotate(${props.angle}deg)`,
-    transformOrigin: 'bottom center',
-  }}>
-
-    <svg width={`${props.size}px`} height={`${props.size}px`} xmlns="http://www.w3.org/2000/svg" viewBox='0,0,100,100'>
-      <polygon points="50,0 100,60 50,100" fill="lightgreen">  </polygon>
-      <polygon points="50,0 0,60 50,100" fill="green">  </polygon>
-    </svg>
-
-  </div>
-}
-
+  return <canvas ref={canvasRef}></canvas>;
+};
