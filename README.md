@@ -16,3 +16,7 @@
 ## Manual - difficult 
 
 ## some other library like p5 
+
+
+## leaf placement
+[poisson disk sampling](https://medium.com/@hemalatha.psna/implementation-of-poisson-disc-sampling-in-javascript-17665e406ce1)
